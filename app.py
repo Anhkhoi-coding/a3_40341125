@@ -133,14 +133,18 @@ def findFourDigits(text):
 
 @app.route("/")
 def home():
-    return render_page("""<h1>Exercise pages</h1>
+    return render_page("""<section class="page-heading">
+        <p class="eyebrow">SOEN 287 · Assignment 3</p>
+        <h1>Small exercises, clearly explained</h1>
+        <p>Choose an exercise to explore its goal, try the example, and test your own input.</p>
+    </section>
     <ul class="exercise-links">
-        <li><a href="/sum">Find a summation</a></li>
-        <li><a href="/uppercase">Uppercase first and last letters</a></li>
-        <li><a href="/stats">Find average and median</a></li>
-        <li><a href="/fourdigits">Find a four-digit number</a></li>
-        <li><a href="/visits">Count visits</a></li>
-        <li><a href="/phone">Validate a phone number</a></li>
+        <li><a href="/sum"><span class="card-number">01</span><span><strong>Find a summation</strong><small>Add every whole number from 1 up to your chosen number.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
+        <li><a href="/uppercase"><span class="card-number">02</span><span><strong>Uppercase first and last letters</strong><small>Capitalize the beginning and end of each word.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
+        <li><a href="/stats"><span class="card-number">03</span><span><strong>Find average and median</strong><small>Summarize a list of numbers in two useful ways.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
+        <li><a href="/fourdigits"><span class="card-number">04</span><span><strong>Find a four-digit number</strong><small>Return the first four-digit integer in your input.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
+        <li><a href="/visits"><span class="card-number">05</span><span><strong>Count visits</strong><small>See your visit count and previous visit time.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
+        <li><a href="/phone"><span class="card-number">06</span><span><strong>Validate a phone number</strong><small>Check a number against the required format.</small></span><span class="card-arrow" aria-hidden="true">→</span></a></li>
     </ul>""")
 
 
@@ -153,14 +157,23 @@ def sum_page():
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
     return render_page(f"""
-    <h1>Find a summation</h1>
-    <form method="post">
+    <section class="page-heading">
+        <p class="eyebrow">Exercise 1 · 01</p>
+        <h1>Find a summation</h1>
+        <p>Add all the whole numbers from 1 through a positive integer <strong>n</strong>.</p>
+    </section>
+    <section class="example-box" aria-label="Summation example">
+        <h2>Example</h2>
+        <p>For <code>n = 5</code>, calculate <code>1 + 2 + 3 + 4 + 5</code>. The result is <strong>15</strong>.</p>
+        <p class="tip">Enter a positive integer such as 5. Zero, negative numbers, and non-integers are not accepted.</p>
+    </section>
+    <form method="post" class="exercise-form">
         <label for="n">Positive integer:</label>
-        <input id="n" name="n" value="{html.escape(n, quote=True)}">
+        <input id="n" name="n" inputmode="numeric" placeholder="For example, 5" value="{html.escape(n, quote=True)}">
         <button type="submit">Calculate</button>
     </form>
-    {result_html}
-    <p><a href="/">Home</a></p>
+    {f'<p class="result" role="status">{html.escape(str(result))}</p>' if request.method == "POST" else result_html}
+    <p class="back-link"><a href="/">← All exercises</a></p>
 """)
 
 
@@ -173,14 +186,23 @@ def uppercase_page():
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
     return render_page(f"""
-    <h1>Uppercase first and last letters</h1>
-    <form method="post">
+    <section class="page-heading">
+        <p class="eyebrow">Exercise 1 · 02</p>
+        <h1>Uppercase first and last letters</h1>
+        <p>For each word, capitalize its first and last letter while leaving the letters in between unchanged.</p>
+    </section>
+    <section class="example-box" aria-label="Uppercase example">
+        <h2>Example</h2>
+        <p><code>hello world</code> becomes <strong>HellO WorlD</strong>.</p>
+        <p class="tip">Words are separated by whitespace. A one-letter word is simply converted to uppercase.</p>
+    </section>
+    <form method="post" class="exercise-form">
         <label for="text">Text:</label>
-        <input id="text" name="text" value="{html.escape(text, quote=True)}">
+        <input id="text" name="text" placeholder="For example, hello world" value="{html.escape(text, quote=True)}">
         <button type="submit">Change text</button>
     </form>
-    {result_html}
-    <p><a href="/">Home</a></p>
+    {f'<p class="result" role="status">{html.escape(str(result))}</p>' if request.method == "POST" else result_html}
+    <p class="back-link"><a href="/">← All exercises</a></p>
 """)
 
 
@@ -198,14 +220,23 @@ def stats_page():
             result_html = f"<p>Average: {average}; Median: {median}</p>"
 
     return render_page(f"""
-    <h1>Find average and median</h1>
-    <form method="post">
-        <label for="numbers">Numbers separated by spaces or commas:</label>
-        <input id="numbers" name="numbers" value="{html.escape(numbers, quote=True)}">
+    <section class="page-heading">
+        <p class="eyebrow">Exercise 1 · 03</p>
+        <h1>Find average and median</h1>
+        <p>Enter a list of numbers to calculate its mean (average) and median (middle value).</p>
+    </section>
+    <section class="example-box" aria-label="Average and median example">
+        <h2>Example</h2>
+        <p>For <code>2, 4, 6, 8</code>, the average is <strong>5</strong> and the median is <strong>5</strong> (the mean of 4 and 6).</p>
+        <p class="tip">Separate values with spaces or commas. With an even number of values, the median is the average of the two middle values after sorting.</p>
+    </section>
+    <form method="post" class="exercise-form">
+        <label for="numbers">Numbers (separate with spaces or commas):</label>
+        <input id="numbers" name="numbers" inputmode="decimal" placeholder="For example, 2, 4, 6, 8" value="{html.escape(numbers, quote=True)}">
         <button type="submit">Calculate</button>
     </form>
-    {result_html}
-    <p><a href="/">Home</a></p>
+    {f'<p class="result" role="status">Average: {average}; Median: {median}</p>' if request.method == "POST" and result is not False else result_html}
+    <p class="back-link"><a href="/">← All exercises</a></p>
 """)
 
 
@@ -218,14 +249,23 @@ def fourdigits_page():
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
     return render_page(f"""
-    <h1>Find a four-digit number</h1>
-    <form method="post">
+    <section class="page-heading">
+        <p class="eyebrow">Exercise 1 · 04</p>
+        <h1>Find a four-digit number</h1>
+        <p>Scan the input from left to right and return the first positive integer with exactly four digits.</p>
+    </section>
+    <section class="example-box" aria-label="Four-digit number example">
+        <h2>Example</h2>
+        <p>In <code>25 2026 9 4800</code>, the first four-digit number is <strong>2026</strong>.</p>
+        <p class="tip">Separate values with spaces. Numbers with fewer or more than four digits are skipped; if none are found, the result is False.</p>
+    </section>
+    <form method="post" class="exercise-form">
         <label for="text">Numbers separated by spaces:</label>
-        <input id="text" name="text" value="{html.escape(text, quote=True)}">
+        <input id="text" name="text" inputmode="numeric" placeholder="For example, 25 2026 9" value="{html.escape(text, quote=True)}">
         <button type="submit">Find number</button>
     </form>
-    {result_html}
-    <p><a href="/">Home</a></p>
+    {f'<p class="result" role="status">{html.escape(str(result))}</p>' if request.method == "POST" else result_html}
+    <p class="back-link"><a href="/">← All exercises</a></p>
 """)
 
 

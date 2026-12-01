@@ -1,9 +1,66 @@
 import html
 import math
+import os
+import re
+import secrets
+from datetime import datetime, timezone
 
-from flask import Flask, request
+from flask import Flask, make_response, request, session, url_for
 
 app = Flask(__name__)
+# Use a private environment key when available, or create one for local development.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+
+
+def header():
+    username = session.get("username")
+    login_status = ""
+    if isinstance(username, str) and username:
+        login_status = (
+            f'<p class="login-status">Logged in as {html.escape(username)}</p>'
+        )
+
+    return f"""<header class="site-header">
+    <a class="brand" href="/">
+        <img src="{url_for('static', filename='images/logo.svg')}" alt="Site logo">
+        <span>SOEN 287 Assignment</span>
+    </a>
+    <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/register">Create Account</a>
+        <a href="/login">Login</a>
+        <a href="/submit">Submit Form</a>
+        <a href="/submissions">View Submissions</a>
+        <a href="/logout">Log Out</a>
+    </nav>
+    {login_status}
+    <p>Date and time: <span id="live-clock">Loading...</span></p>
+    <script src="{url_for('static', filename='js/clock.js')}" defer></script>
+</header>"""
+
+
+def footer():
+    return """<footer class="site-footer">
+    <p>&copy; SOEN 287 Assignment</p>
+    <a href="/privacy">Privacy/Disclaimer</a>
+</footer>"""
+
+
+def render_page(content):
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SOEN 287 Assignment</title>
+    <link rel="stylesheet" href="{url_for('static', filename='css/site.css')}">
+</head>
+<body>
+    {header()}
+    <main>{content}</main>
+    {footer()}
+</body>
+</html>"""
 
 
 def findSummation(n):
@@ -17,7 +74,6 @@ def findSummation(n):
     if number <= 0:
         return False
 
-    # Use the formula for the sum from 1 through number.
     return number * (number + 1) // 2
 
 
@@ -25,7 +81,6 @@ def uppercaseFirstAndLast(text):
     if not isinstance(text, str):
         return False
 
-    # Split the text into words and uppercase each word's first and last letter.
     words = text.split()
     changed_words = []
     for word in words:
@@ -40,7 +95,6 @@ def findAverageAndMedian(numbers):
     if not isinstance(numbers, str):
         return False
 
-    # Treat commas and spaces as separators.
     parts = numbers.replace(",", " ").split()
     if not parts:
         return False
@@ -79,18 +133,15 @@ def findFourDigits(text):
 
 @app.route("/")
 def home():
-    return """<!doctype html>
-<html>
-<body>
-    <h1>Exercise 1</h1>
-    <ul>
+    return render_page("""<h1>Exercise pages</h1>
+    <ul class="exercise-links">
         <li><a href="/sum">Find a summation</a></li>
         <li><a href="/uppercase">Uppercase first and last letters</a></li>
         <li><a href="/stats">Find average and median</a></li>
         <li><a href="/fourdigits">Find a four-digit number</a></li>
-    </ul>
-</body>
-</html>"""
+        <li><a href="/visits">Count visits</a></li>
+        <li><a href="/phone">Validate a phone number</a></li>
+    </ul>""")
 
 
 @app.route("/sum", methods=["GET", "POST"])
@@ -101,9 +152,7 @@ def sum_page():
         result = findSummation(n)
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
-    return f"""<!doctype html>
-<html>
-<body>
+    return render_page(f"""
     <h1>Find a summation</h1>
     <form method="post">
         <label for="n">Positive integer:</label>
@@ -112,8 +161,7 @@ def sum_page():
     </form>
     {result_html}
     <p><a href="/">Home</a></p>
-</body>
-</html>"""
+""")
 
 
 @app.route("/uppercase", methods=["GET", "POST"])
@@ -124,9 +172,7 @@ def uppercase_page():
         result = uppercaseFirstAndLast(text)
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
-    return f"""<!doctype html>
-<html>
-<body>
+    return render_page(f"""
     <h1>Uppercase first and last letters</h1>
     <form method="post">
         <label for="text">Text:</label>
@@ -135,8 +181,7 @@ def uppercase_page():
     </form>
     {result_html}
     <p><a href="/">Home</a></p>
-</body>
-</html>"""
+""")
 
 
 @app.route("/stats", methods=["GET", "POST"])
@@ -152,9 +197,7 @@ def stats_page():
             median = html.escape(str(result[1]))
             result_html = f"<p>Average: {average}; Median: {median}</p>"
 
-    return f"""<!doctype html>
-<html>
-<body>
+    return render_page(f"""
     <h1>Find average and median</h1>
     <form method="post">
         <label for="numbers">Numbers separated by spaces or commas:</label>
@@ -163,8 +206,7 @@ def stats_page():
     </form>
     {result_html}
     <p><a href="/">Home</a></p>
-</body>
-</html>"""
+""")
 
 
 @app.route("/fourdigits", methods=["GET", "POST"])
@@ -175,9 +217,7 @@ def fourdigits_page():
         result = findFourDigits(text)
         result_html = f"<p>Result: {html.escape(str(result))}</p>"
 
-    return f"""<!doctype html>
-<html>
-<body>
+    return render_page(f"""
     <h1>Find a four-digit number</h1>
     <form method="post">
         <label for="text">Numbers separated by spaces:</label>
@@ -186,8 +226,336 @@ def fourdigits_page():
     </form>
     {result_html}
     <p><a href="/">Home</a></p>
-</body>
-</html>"""
+""")
+
+
+@app.route("/visits")
+def visits_page():
+    count_cookie = request.cookies.get("visit_count")
+    timestamp_cookie = request.cookies.get("previous_visit")
+    now = datetime.now().astimezone()
+
+    if count_cookie is None and timestamp_cookie is None:
+        visit_count = 1
+        message = "Welcome to my webpage! It is your first time that you are here."
+    else:
+        if count_cookie is None or timestamp_cookie is None:
+            return make_response(
+                render_page("<p>Invalid visit cookies.</p>"),
+                400,
+            )
+
+        try:
+            visit_count = int(count_cookie) + 1
+            previous_timestamp = int(timestamp_cookie)
+            previous_visit = datetime.fromtimestamp(
+                previous_timestamp, timezone.utc
+            ).astimezone()
+        except (ValueError, OverflowError, OSError):
+            return make_response(
+                render_page("<p>Invalid visit cookies.</p>"),
+                400,
+            )
+
+        if visit_count <= 1:
+            return make_response(
+                render_page("<p>Invalid visit cookies.</p>"),
+                400,
+            )
+
+        zone_name = previous_visit.strftime("%Z")
+        if " " in zone_name:
+            zone_name = "".join(word[0] for word in zone_name.split())
+        last_visit = (
+            f"{previous_visit.strftime('%a %b')} {previous_visit.day} "
+            f"{previous_visit.strftime('%H:%M:%S')} {zone_name} "
+            f"{previous_visit.year}"
+        )
+        message = (
+            f"Hello, this is the {visit_count} time that you are visiting "
+            f"my webpage. Last time you visited my webpage on: {last_visit}"
+        )
+
+    response = make_response(
+        render_page(f"<p>{html.escape(message)}</p>")
+    )
+    response.set_cookie("visit_count", str(visit_count))
+    response.set_cookie("previous_visit", str(int(now.timestamp())))
+    return response
+
+
+@app.route("/phone", methods=["GET", "POST"])
+def phone_page():
+    name = request.form.get("name", "")
+    phone_number = request.form.get("phone_number", "")
+    result_html = ""
+
+    if request.method == "POST":
+        escaped_name = html.escape(name)
+        if re.fullmatch(r"[0-9]{3}-[0-9]{3}-[0-9]{4}", phone_number):
+            result_html = f"<p>{escaped_name}: the number is valid.</p>"
+        else:
+            result_html = f"<p>{escaped_name}: the number is invalid.</p>"
+
+    return render_page(f"""
+    <h1>Validate a telephone number</h1>
+    <form method="post">
+        <label for="name">Name:</label>
+        <input id="name" name="name" value="{html.escape(name, quote=True)}">
+        <label for="phone_number">Telephone number (ddd-ddd-dddd):</label>
+        <input id="phone_number" name="phone_number" value="{html.escape(phone_number, quote=True)}">
+        <button type="submit">Check number</button>
+    </form>
+    {result_html}
+    <p><a href="/">Home</a></p>
+""")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register_page():
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    message = ""
+
+    if request.method == "POST":
+        username_is_valid = re.fullmatch(r"[A-Za-z0-9]+", username) is not None
+        password_is_valid = (
+            re.fullmatch(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{4,}", password)
+            is not None
+        )
+
+        if not username_is_valid:
+            message = "Use only letters and digits for the username."
+        elif not password_is_valid:
+            message = (
+                "The password must be at least 4 characters and include "
+                "a letter and a digit."
+            )
+        else:
+            username_is_taken = False
+            with open("users.txt", "r", encoding="utf-8") as user_file:
+                for line in user_file:
+                    existing_username, separator, _ = line.rstrip("\r\n").partition(":")
+                    if separator and existing_username == username:
+                        username_is_taken = True
+                        break
+
+            if username_is_taken:
+                message = "That username is taken. Please choose another."
+            else:
+                with open("users.txt", "a", encoding="utf-8") as user_file:
+                    user_file.write(f"{username}:{password}\n")
+                message = f"Account created for {username}."
+                username = ""
+
+    message_html = f'<p role="status">{html.escape(message)}</p>' if message else ""
+    return render_page(f"""
+    <h1>Create an account</h1>
+    <form id="register-form" method="post">
+        <label for="username">Username:</label>
+        <input id="username" name="username" value="{html.escape(username, quote=True)}"
+               autocomplete="username">
+        <label for="password">Password:</label>
+        <input id="password" name="password" type="password"
+               autocomplete="new-password">
+        <button type="submit">Create account</button>
+    </form>
+    <p id="register-message" role="alert"></p>
+    {message_html}
+    <script src="{url_for('static', filename='js/register.js')}" defer></script>
+""")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login_page():
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    message = ""
+
+    if request.method == "POST":
+        username_is_valid = re.fullmatch(r"[A-Za-z0-9]+", username) is not None
+        password_is_valid = (
+            re.fullmatch(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{4,}", password)
+            is not None
+        )
+
+        if not username_is_valid:
+            message = "Use only letters and digits for the username."
+        elif not password_is_valid:
+            message = (
+                "The password must be at least 4 characters and include "
+                "a letter and a digit."
+            )
+        else:
+            credentials_match = False
+            with open("users.txt", "r", encoding="utf-8") as user_file:
+                for line in user_file:
+                    saved_username, separator, saved_password = (
+                        line.rstrip("\r\n").partition(":")
+                    )
+                    if (
+                        separator
+                        and saved_username == username
+                        and saved_password == password
+                    ):
+                        credentials_match = True
+                        break
+
+            if credentials_match:
+                session["username"] = username
+                message = f"Login successful for {username}."
+            else:
+                message = "Username or password is incorrect."
+
+    message_html = f'<p role="status">{html.escape(message)}</p>' if message else ""
+    return render_page(f"""
+    <h1>Log in</h1>
+    <form id="login-form" method="post">
+        <label for="username">Username:</label>
+        <input id="username" name="username" value="{html.escape(username, quote=True)}"
+               autocomplete="username">
+        <label for="password">Password:</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password">
+        <button type="submit">Log in</button>
+    </form>
+    <p id="login-message" role="alert"></p>
+    {message_html}
+    <script src="{url_for('static', filename='js/login.js')}" defer></script>
+""")
+
+
+@app.route("/logout")
+def logout_page():
+    session.clear()
+    return render_page("<h1>Logged out</h1><p>You have been logged out.</p>")
+
+
+@app.route("/submit", methods=["GET", "POST"])
+def submit_page():
+    username = session.get("username")
+    if (
+        not isinstance(username, str)
+        or re.fullmatch(r"[A-Za-z0-9]+", username) is None
+    ):
+        return render_page(
+            '<p>Please <a href="/login">log in</a> first to submit the form.</p>'
+        )
+
+    rating = request.form.get("rating", "1")
+    comments = request.form.get("comments", "")
+    message = ""
+
+    if request.method == "POST":
+        if ":" in rating or ":" in comments:
+            message = "Colons are not allowed in the form fields. Please remove them."
+        else:
+            rating = rating.strip()
+            comments = " ".join(comments.split())
+            if rating not in {"1", "2", "3", "4", "5"}:
+                message = "Choose a rating from 1 to 5."
+            else:
+                with open("submissions.txt", "r", encoding="utf-8") as submissions_file:
+                    lines = submissions_file.readlines()
+
+                if lines:
+                    last_line = lines[-1].rstrip("\r\n")
+                    last_id = int(last_line.partition(":")[0])
+                    submission_id = last_id + 1
+                else:
+                    submission_id = 1
+
+                with open("submissions.txt", "a", encoding="utf-8") as submissions_file:
+                    submissions_file.write(
+                        f"{submission_id}:{username}:{rating}:{comments}\n"
+                    )
+
+                message = f"Submission saved with ID {submission_id}."
+                rating = "1"
+                comments = ""
+
+    message_html = f'<p role="status">{html.escape(message)}</p>' if message else ""
+    return render_page(f"""
+    <h1>Survey / Registration Form</h1>
+    <form method="post">
+        <label for="rating">Rating:</label>
+        <select id="rating" name="rating">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+        </select>
+        <label for="comments">Comments:</label>
+        <textarea id="comments" name="comments">{html.escape(comments)}</textarea>
+        <button type="submit">Submit</button>
+    </form>
+    {message_html}
+""")
+
+
+@app.route("/submissions")
+def submissions_page():
+    try:
+        with open("submissions.txt", "r", encoding="utf-8") as submissions_file:
+            lines = submissions_file.readlines()
+    except FileNotFoundError:
+        lines = []
+
+    submissions = []
+    malformed_count = 0
+    for line in lines:
+        line = line.rstrip("\r\n")
+        if not line:
+            continue
+
+        fields = line.split(":", 3)
+        if len(fields) == 4:
+            submissions.append(fields)
+        else:
+            malformed_count += 1
+
+    rows = []
+    for fields in submissions:
+        cells = "".join(
+            f"<td>{html.escape(value)}</td>" for value in fields
+        )
+        rows.append(f"<tr>{cells}</tr>")
+
+    if not rows:
+        rows_html = '<tr><td colspan="4">No submissions yet.</td></tr>'
+    else:
+        rows_html = "\n".join(rows)
+
+    warning_html = ""
+    if malformed_count:
+        warning_html = (
+            "<p>Some stored submission rows were malformed and could not be shown.</p>"
+        )
+
+    return render_page(f"""
+    <h1>View Submissions</h1>
+    {warning_html}
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">id</th>
+                <th scope="col">username</th>
+                <th scope="col">rating</th>
+                <th scope="col">comments</th>
+            </tr>
+        </thead>
+        <tbody>
+            {rows_html}
+        </tbody>
+    </table>
+""")
+
+
+@app.route("/privacy")
+def privacy_page():
+    return render_page("""<h1>Privacy/Disclaimer</h1>
+    <p>This assignment site uses cookies to count visits. Do not enter sensitive information.</p>""")
 
 
 if __name__ == "__main__":
